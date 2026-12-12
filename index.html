@@ -154,6 +154,24 @@ th{background:#f2f5fa;font-size:14px;color:var(--muted);font-weight:600}
 .team{display:flex;gap:10px;align-items:center;margin-top:12px}
 .team input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.online{display:none;background:#10204a;color:#fff;border-radius:var(--r);padding:12px 16px;margin-bottom:16px;align-items:center;gap:14px;flex-wrap:wrap}
+.online.show{display:flex}
+.online .code{font:800 26px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;background:#fff;color:#10204a;border-radius:8px;padding:6px 10px}
+.online .st{flex:1;min-width:200px;font-size:14px}
+.online .st b{color:#ffd54a}
+.online .btn{background:#f5b301;color:#1b2333}
+.online .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#888;margin-right:6px}
+.dot.on{background:#3ddc84;box-shadow:0 0 0 4px #3ddc8433;animation:blink 1.5s infinite}
+.args{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.args div{background:#f4f6fa;border-left:4px solid var(--c);border-radius:6px;padding:6px 10px;font-size:14px}
+.args small{color:var(--muted)}
+.qrbox{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.qr svg,.qr img{width:200px;height:200px;background:#fff;border-radius:8px}
+.overlay{position:fixed;inset:0;background:rgba(10,20,50,.92);z-index:60;display:none;place-items:center;color:#fff;text-align:center}
+.overlay.show{display:grid}
+.overlay .qr svg{width:min(60vh,80vw);height:min(60vh,80vw)}
+.overlay .code{font:800 64px/1 ui-monospace,Consolas,monospace;letter-spacing:8px}
 @media print{
   header,nav.steps,.pager,.toolbar,.noprint{display:none!important}
   section.stage{display:none!important}
@@ -175,6 +193,7 @@ th{background:#f2f5fa;font-size:14px;color:var(--muted);font-weight:600}
 </header>
 <nav class="steps" id="steps"></nav>
 <main>
+<div class="online noprint" id="onBar"></div>
 
 <!-- 0. Старт -->
 <section class="stage" id="s-0" data-min="0">
@@ -184,6 +203,11 @@ th{background:#f2f5fa;font-size:14px;color:var(--muted);font-weight:600}
       <p class="sub">Интернет-магазин вырос в 20 раз. Монолит не справляется. Какое архитектурное решение примет ваша команда — и сможете ли вы его обосновать?</p>
       <div class="team"><input id="teamName" placeholder="Название группы / команды"><input id="teamSize" type="number" min="1" max="200" placeholder="Участников" style="flex:0 0 130px"></div>
       <div class="toolbar"><button class="btn" onclick="go(1)">Начать игру →</button></div>
+      <div class="panel noprint" id="onPanel" style="display:none;margin:18px 0 0;background:#f2f6ff;box-shadow:none;border:1px solid #d7e0f7">
+        <h3>📱 Онлайн-голосование студентов</h3>
+        <p class="note" id="onIntro">Студенты голосуют со своих телефонов, а результаты автоматически появляются у вас.</p>
+        <div id="onBody"></div>
+      </div>
     </div>
     <div>
       <h3>План игры (≈ 20 минут)</h3>
@@ -376,6 +400,7 @@ th{background:#f2f5fa;font-size:14px;color:var(--muted);font-weight:600}
 
 </main>
 <div class="toast" id="toast"></div>
+<div class="overlay" id="qrOverlay" onclick="this.classList.remove('show')"><div><p style="font-size:22px;margin:0 0 12px">Отсканируйте QR-код или откройте ссылку и введите код</p><div class="qr" id="qrBig"></div><div class="code" id="codeBig" style="margin-top:12px"></div><p id="linkBig" style="font-size:20px;opacity:.85"></p><p class="note" style="color:#ccd">Нажмите, чтобы закрыть</p></div></div>
 
 <script>
 "use strict";
@@ -449,6 +474,7 @@ function go(i){
   SEC.forEach((id,k)=>$(id).classList.toggle("active",k===i));
   renderSteps(); setTimer(); save(); window.scrollTo({top:0,behavior:"smooth"});
   if(i===4) renderCards(); if(i===5) renderMatrix(); if(i===6) renderVote2(); if(i===7) renderReport();
+  renderOnBar();
 }
 window.go=go;
 document.addEventListener("keydown",e=>{
@@ -549,7 +575,7 @@ function renderCards(){
     const i=+el.dataset.i;
     if(i===S.cardsOpen){S.cardsOpen++;S.cur=i;if(!S.shifts[i])S.shifts[i]={...curDist(i-1)}}
     else if(i<S.cardsOpen) S.cur=i; else {toast("Раскрывайте карточки по порядку");return}
-    save();renderCards();
+    save();renderCards();renderOnBar();
   });
   const c=CARDS[S.cur];
   if(!c){$("cardView").innerHTML='<p class="note" style="text-align:center;margin:30px 0">Откройте первую карточку, чтобы ввести новое обстоятельство.</p>';$("shift").innerHTML="";renderHist();return}
@@ -662,7 +688,7 @@ function renderReport(){
 $("exp").onclick=()=>{const b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});const a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=`architect-game-${(S.team||"group").replace(/[^\wа-яё-]+/gi,"_")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("imp").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(blank(),JSON.parse(r.result));save();init();go(7);toast("Данные загружены")}catch(err){toast("Ошибка чтения файла")}};r.readAsText(file);e.target.value=""};
-$("resetAll").onclick=e=>ask(e.currentTarget,"Удалить все данные? Нажмите ещё раз",()=>{const t=S.tmode;S=blank();S.tmode=t;save();init();go(0)});
+$("resetAll").onclick=e=>ask(e.currentTarget,"Удалить все данные? Нажмите ещё раз",()=>{const t=S.tmode,o=S.online;S=blank();S.tmode=t;S.online=o;save();init();go(0)});
 
 /* ---------- key page ---------- */
 $("keyBody").innerHTML=CARDS.map((c,i)=>`<div class="panel"><h3>${c.ico} Карточка ${i+1}. ${c.role}</h3><p><b>${c.fact}</b> ${c.q}</p>${c.key}</div>`).join("")+
@@ -672,10 +698,92 @@ $("keyBody").innerHTML=CARDS.map((c,i)=>`<div class="panel"><h3>${c.ico} Кар�
  <p>Максимум — 130 баллов. В данном примере оптимизация монолита получает наибольший балл. Оценки экспертные и условные: они не доказывают, что монолит выдержит требуемую нагрузку. При изменении весов, оценок или обязательных ограничений итог может измениться.</p></div>
  <div class="panel"><h3>Итоговый вывод</h3><p>Архитектурное проектирование — процесс принятия обоснованных решений с учётом требований, ограничений, рисков и компромиссов. Нет универсально лучшей архитектуры: решение должно соответствовать контексту системы и возможностям организации. Качество аргументации важнее совпадения с примером ответа.</p></div>`;
 
+/* ---------- online ---------- */
+const CAN_ONLINE=/^https?:$/.test(location.protocol);
+let onRes=null,onPoll=null,onSig="";
+const PH_NAME=p=>p==="v1"?"первоначальное голосование":p==="v2"?"итоговое голосование":p?`после карточки ${+p.slice(1)+1}`:"—";
+function stagePhase(){return S.stage===3?"v1":S.stage===6?"v2":S.stage===4&&S.cur>=0?"c"+S.cur:null}
+const voteUrl=()=>`${location.origin}/vote.html?r=${S.online.room}`;
+async function onApi(a,body){
+  const q=`/api/game?a=${a}&r=${S.online?S.online.room:""}`+(body?"":`&key=${S.online?S.online.key:""}`);
+  const r=await fetch(q,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({key:S.online&&S.online.key},body))}:{});
+  const j=await r.json().catch(()=>({}));if(!r.ok) throw Object.assign(new Error(j.message||("Ошибка "+r.status)),{code:j.error});return j;
+}
+function loadQR(cb){
+  if(window.qrcode) return cb();
+  const sc=document.createElement("script");sc.src="qrcode.js";
+  sc.onload=cb;sc.onerror=()=>{};document.head.appendChild(sc);
+}
+function drawQR(el){loadQR(()=>{try{const q=qrcode(0,"M");q.addData(voteUrl());q.make();$(el).innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){}})}
+function showQR(){$("codeBig").textContent=S.online.room;$("linkBig").textContent=voteUrl();drawQR("qrBig");$("qrOverlay").classList.add("show")}
+window.showQR=showQR;
+function renderOnPanel(){
+  if(!CAN_ONLINE){$("onPanel").style.display="none";return}
+  $("onPanel").style.display="block";
+  if(!S.online){
+    $("onBody").innerHTML='<button class="btn" id="onCreate">Создать комнату для студентов</button><div id="onErr" class="note" style="color:var(--bad);margin-top:8px"></div>';
+    $("onCreate").onclick=async()=>{try{$("onCreate").disabled=true;const j=await onApi("create",{title:S.team||""});S.online={room:j.room,key:j.key};save();startOnline();renderOnPanel();renderOnBar();toast("Комната создана")}
+      catch(e){$("onCreate").disabled=false;$("onErr").textContent=e.code==="storage"?"Хранилище голосов ещё не подключено в Vercel (Storage → Upstash Redis).":"Не удалось создать комнату: "+e.message}};
+    return;
+  }
+  $("onBody").innerHTML=`<div class="qrbox"><div class="qr" id="qrSmall"></div><div><div class="note">Код комнаты</div><div style="font:800 40px/1 ui-monospace,Consolas,monospace;letter-spacing:5px">${esc(S.online.room)}</div>
+   <p style="margin:8px 0;word-break:break-all"><a href="${esc(voteUrl())}" target="_blank">${esc(voteUrl())}</a></p>
+   <p class="note">👥 Подключились: <b id="onPeople">${onRes?onRes.people:0}</b></p>
+   <div class="toolbar"><button class="btn small" onclick="showQR()">⛶ QR на весь экран</button><button class="btn ghost small" id="onEnd">Завершить онлайн-режим</button></div></div></div>`;
+  drawQR("qrSmall");
+  $("onEnd").onclick=e=>ask(e.currentTarget,"Точно завершить? Нажмите ещё раз",()=>{onApi("set",{phase:"",open:false}).catch(()=>{});S.online=null;save();clearInterval(onPoll);onRes=null;renderOnPanel();renderOnBar()});
+}
+function renderOnBar(){
+  const bar=$("onBar"),ph=stagePhase();
+  if(!S.online||![3,4,6].includes(S.stage)){bar.classList.remove("show");return}
+  bar.classList.add("show");
+  const cur=onRes?onRes.phase:"",open=onRes?onRes.open:false,isThis=open&&cur===ph;
+  const n=onRes&&ph&&onRes.results[ph]?onRes.results[ph].total:0;
+  bar.innerHTML=`<span class="code">${esc(S.online.room)}</span><button class="btn ghost small" onclick="showQR()">QR</button>
+   <div class="st"><span class="dot ${open?"on":""}"></span>${open?`Открыто: <b>${PH_NAME(cur)}</b>`:"Голосование закрыто"} · 👥 ${onRes?onRes.people:0} · голосов на этом этапе: <b>${n}</b></div>
+   ${ph?(isThis?`<button class="btn" id="onClose">■ Закрыть голосование</button>`:`<button class="btn" id="onOpen">▶ Открыть: ${PH_NAME(ph)}</button>`):`<span class="note" style="color:#ccd">Откройте карточку, чтобы начать голосование</span>`}
+   <div style="width:100%" id="onArgs"></div>`;
+  if($("onOpen")) $("onOpen").onclick=()=>onSet(ph,true);
+  if($("onClose")) $("onClose").onclick=()=>onSet(ph,false);
+  renderArgs();
+}
+function renderArgs(){
+  const el=$("onArgs"),ph=stagePhase();if(!el) return;
+  const list=onRes&&ph&&onRes.results[ph]?onRes.results[ph].args:[];
+  el.innerHTML=list.length?`<details ${list.length<=6?"open":""}><summary style="cursor:pointer;font-size:14px">💬 Аргументы студентов (${list.length})</summary><div class="args">${list.map(a=>{const o=OPTS.find(x=>x.id===a.c);
+    return `<div style="--c:${o.c};color:#1b2333"><b>${a.c}</b> ${esc(a.arg)} <small>${esc([a.name,a.group].filter(Boolean).join(", "))}</small></div>`}).join("")}</div></details>`:"";
+}
+async function onSet(phase,open){
+  try{await onApi("set",{phase,open});if(onRes){onRes.phase=phase;onRes.open=open}renderOnBar();toast(open?"Голосование открыто":"Голосование закрыто")}
+  catch(e){toast("Ошибка: "+e.message)}
+}
+function setNums(target,v){document.querySelectorAll(`#${target} .counter`).forEach(c=>{const b=c.querySelector("button[data-o]");if(b)c.querySelector(".num").textContent=v[b.dataset.o]})}
+async function onTick(){
+  if(!S.online) return;
+  try{onRes=await onApi("results")}catch(e){if(e.code==="notfound"||e.code==="key"){toast("Онлайн-комната больше недоступна");S.online=null;save();clearInterval(onPoll);renderOnPanel();renderOnBar()}return}
+  const R=onRes.results;let ch=false;
+  const same=(a,b)=>OPTS.every(o=>a[o.id]===b[o.id]);
+  if(R.v1.total&&!S.v1locked&&!same(S.v1,R.v1.counts)){S.v1={...R.v1.counts};ch=true;if(S.stage===3){setNums("vote1",S.v1);renderV1()}}
+  // после карточки: у кто не переголосовал, засчитывается последний голос
+  const latest={...R.v1.voters};
+  for(let i=0;i<S.cardsOpen;i++){const r=R["c"+i];if(!r) continue;Object.assign(latest,r.voters);
+    if(!r.total) continue;
+    const cnt={A:0,B:0,C:0,D:0};Object.values(latest).forEach(c=>cnt[c]++);
+    if(!(S.shifts[i]&&same(S.shifts[i],cnt))){S.shifts[i]=cnt;ch=true;if(S.stage===4&&S.cur===i)setNums("shift",S.shifts[i])}}
+  if(R.v2.total&&!same(S.v2,R.v2.counts)){S.v2={...R.v2.counts};ch=true;if(S.stage===6){setNums("vote2",S.v2);renderCmp()}}
+  if(ch){save();if(S.stage===4)renderHist()}
+  if($("onPeople")) $("onPeople").textContent=onRes.people;
+  const ph=stagePhase(),r=ph&&R[ph];
+  const sig=[S.stage,ph,onRes.phase,onRes.open,onRes.people,r?r.total:0,r?r.args.length:0].join("|");
+  if(sig!==onSig){onSig=sig;renderOnBar()}
+}
+function startOnline(){clearInterval(onPoll);if(S.online){onTick();onPoll=setInterval(onTick,2000)}}
+
 /* ---------- init ---------- */
 function init(){
   bindFields();renderMetrics();voteCards("vote1","v1",S.v1locked);renderV1();applyTmode();
   tStageFor=-1;go(S.stage===8&&!S.tmode?0:S.stage);
+  renderOnPanel();startOnline();
 }
 init();
 </script>

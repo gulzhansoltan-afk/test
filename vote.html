@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Голосование · Ты — архитектор</title>
+<style>
+:root{--bg:#f4f6fa;--ink:#1b2333;--muted:#5d6a80;--line:#dde3ec;--brand:#2b4c9a;--brand2:#3d6ee0;--ok:#1f8a5b;--bad:#c23b3b;
+  --A:#6b7a99;--B:#2f8f83;--C:#7a4fc4;--D:#d0782a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#1d3270,#2b4c9a 60%,#3d6ee0);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}header span{font-size:13px;opacity:.85}
+main{max-width:560px;margin:0 auto;padding:18px}
+.panel{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(20,35,70,.08);padding:18px;margin-bottom:14px}
+h2{margin:0 0 6px;font-size:22px}
+.muted{color:var(--muted);font-size:15px}
+input,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfe;margin-top:6px}
+textarea{min-height:80px;resize:vertical}
+label{display:block;margin-top:12px;font-weight:600;font-size:15px}
+.btn{width:100%;border:0;border-radius:12px;padding:14px;background:var(--brand);color:#fff;font:600 17px/1 inherit;margin-top:14px;cursor:pointer}
+.btn:disabled{opacity:.45}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:inherit;cursor:pointer;min-height:64px}
+.opt b{font-size:28px;color:var(--c);width:34px;text-align:center}
+.opt.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.card{background:#eef3ff;border-left:4px solid var(--brand2);border-radius:8px;padding:10px 12px;margin:10px 0}
+.card .r{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--brand2);font-weight:700}
+.wait{text-align:center;padding:30px 10px}
+.dots:after{content:"";animation:d 1.5s infinite}
+@keyframes d{0%{content:""}33%{content:"."}66%{content:".."}100%{content:"..."}}
+.done{background:#e9f7f0;border:1px solid #b8e3cd;border-radius:10px;padding:12px;margin-top:12px;font-weight:600}
+.err{background:#fde7e7;color:var(--bad);border-radius:10px;padding:10px 12px;margin-top:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><b>Ты — архитектор</b><span id="who"></span></header>
+<main>
+  <div class="panel" id="join">
+    <h2>Вход в игру</h2>
+    <p class="muted">Введите код комнаты с экрана преподавателя.</p>
+    <label>Код комнаты<input id="code" maxlength="6" autocomplete="off" style="text-transform:uppercase;font-size:24px;letter-spacing:4px;text-align:center"></label>
+    <label>Ваше имя <span class="muted">(необязательно)</span><input id="name" maxlength="40"></label>
+    <label>Группа / команда <span class="muted">(необязательно)</span><input id="group" maxlength="40"></label>
+    <button class="btn" id="go">Войти</button>
+    <div id="joinErr"></div>
+  </div>
+
+  <div class="hide" id="game">
+    <div class="panel wait" id="waiting">
+      <h2>Ожидайте<span class="dots"></span></h2>
+      <p class="muted">Преподаватель откроет голосование, и вопрос появится здесь автоматически.</p>
+    </div>
+    <div class="panel hide" id="voting">
+      <h2 id="qTitle"></h2>
+      <div id="qCard"></div>
+      <p class="muted" id="qHint">Выберите один вариант:</p>
+      <div class="opts" id="opts"></div>
+      <label>Ваш аргумент <span class="muted">(необязательно)</span><textarea id="arg" maxlength="500" placeholder="Почему вы выбрали этот вариант?"></textarea></label>
+      <button class="btn" id="send" disabled>Отправить голос</button>
+      <div id="sent"></div>
+    </div>
+    <p class="muted" style="text-align:center">Комната <b id="roomLbl"></b> · <a href="#" id="leave">выйти</a></p>
+  </div>
+</main>
+<script>
+{
+const OPTS=[["A","Сохранить и оптимизировать монолит","var(--A)"],["B","Перейти к модульному монолиту","var(--B)"],["C","Перейти к микросервисной архитектуре","var(--C)"],["D","Гибридная архитектура (поэтапное выделение сервисов)","var(--D)"]];
+const CARDS=[
+ ["Финансовый директор (CFO)","Бюджет на модернизацию сокращён на 30%.","Сохраните ли вы своё архитектурное решение?"],
+ ["Технический директор (CTO)","Команда не имеет опыта эксплуатации распределённых систем и Kubernetes.","Какие дополнительные риски возникают?"],
+ ["Руководитель бизнеса","Через три месяца — крупная распродажа. Нужно подготовиться к десятикратному росту пиковой нагрузки.","Успеете ли вы реализовать предложенное решение?"],
+ ["Руководитель службы эксплуатации","Полная остановка системы при модернизации недопустима.","Как организовать переход к новой архитектуре?"],
+ ["Инженер по производительности","80% запросов приходится на каталог товаров и поиск.","Нужно ли перестраивать всю систему?"]];
+const $=id=>document.getElementById(id);
+const LS="architect-voter";
+let me={};try{me=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+if(!me.id){me.id=Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+const saveMe=()=>{try{localStorage.setItem(LS,JSON.stringify(me))}catch(e){}};
+let state={phase:"",open:false},choice=null,timer=null;
+const params=new URLSearchParams(location.search);
+$("code").value=(params.get("r")||me.room||"").toUpperCase();
+$("name").value=me.name||"";$("group").value=me.group||"";
+
+$("opts").innerHTML=OPTS.map(([l,t,c])=>`<button class="opt" data-c="${l}" style="--c:${c}"><b>${l}</b><span>${t}</span></button>`).join("");
+$("opts").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{choice=b.dataset.c;
+  $("opts").querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel",x===b));$("send").disabled=false});
+
+async function api(a,body){
+  const r=await fetch(`/api/game?a=${a}&r=${encodeURIComponent(me.room||"")}`,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+  const j=await r.json().catch(()=>({}));if(!r.ok) throw Object.assign(new Error(j.message||"Ошибка"),{code:j.error});return j;
+}
+function err(el,m){$(el).innerHTML=m?`<div class="err"></div>`:"";if(m)$(el).firstChild.textContent=m}
+
+$("go").onclick=async()=>{
+  me.room=$("code").value.trim().toUpperCase();me.name=$("name").value.trim();me.group=$("group").value.trim();
+  if(!me.room){err("joinErr","Введите код комнаты");return}
+  try{await api("state");saveMe();enter()}catch(e){err("joinErr",e.code==="notfound"?"Комната не найдена. Проверьте код.":e.message)}
+};
+$("leave").onclick=e=>{e.preventDefault();clearInterval(timer);me.room="";saveMe();$("game").classList.add("hide");$("join").classList.remove("hide")};
+
+function enter(){
+  $("join").classList.add("hide");$("game").classList.remove("hide");
+  $("roomLbl").textContent=me.room;$("who").textContent=[me.name,me.group].filter(Boolean).join(" · ");
+  poll();clearInterval(timer);timer=setInterval(poll,2500);
+}
+async function poll(){
+  try{const s=await api("state");if(s.phase!==state.phase||s.open!==state.open){state=s;render()}}
+  catch(e){if(e.code==="notfound"){clearInterval(timer);me.room="";saveMe();location.reload()}}
+}
+function render(){
+  const open=state.open&&state.phase;
+  $("waiting").classList.toggle("hide",!!open);$("voting").classList.toggle("hide",!open);
+  if(!open) return;
+  const p=state.phase, mine=(me.votes||{})[me.room+":"+p];
+  if(p==="v1"){$("qTitle").textContent="Первоначальное голосование";$("qCard").innerHTML="";$("qHint").textContent="Какое архитектурное решение вы выбираете для интернет-магазина?"}
+  else if(p==="v2"){$("qTitle").textContent="Итоговое голосование";$("qCard").innerHTML="";$("qHint").textContent="Учитывая все обстоятельства, какое решение вы выбираете теперь?"}
+  else{const i=+p.slice(1),c=CARDS[i];$("qTitle").textContent=`Карточка ${i+1}`;
+    $("qCard").innerHTML=`<div class="card"><div class="r"></div><b></b><div></div></div>`;
+    const d=$("qCard").firstChild;d.children[0].textContent=c[0];d.children[1].textContent=c[1];d.children[2].textContent=c[2];
+    $("qHint").textContent="Какой вариант вы поддерживаете после этой новости?"}
+  // после карточки: подсказываем прошлый выбор, если ещё не голосовал на этом шаге
+  let last=null;if(!mine&&p[0]==="c"){const order=["v1","c0","c1","c2","c3","c4"];for(const q of order.slice(0,order.indexOf(p)).reverse()){const v=(me.votes||{})[me.room+":"+q];if(v){last=v;break}}}
+  if(last) $("qHint").textContent=`Ваш прошлый выбор: ${last.c}. Если мнение не изменилось — ничего делать не нужно, голос сохранится. Если изменилось — выберите новый вариант:`;
+  choice=mine?mine.c:null;$("arg").value=mine?mine.arg:"";
+  $("opts").querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel",x.dataset.c===choice));
+  $("send").disabled=!choice;$("send").textContent=mine?"Изменить голос":"Отправить голос";
+  $("sent").innerHTML=mine?`<div class="done">✔ Ваш голос: ${mine.c}. Можно изменить, пока голосование открыто.</div>`:"";
+}
+$("send").onclick=async()=>{
+  if(!choice) return;$("send").disabled=true;
+  const arg=$("arg").value.trim();
+  try{await api("vote",{r:me.room,phase:state.phase,choice,arg,voter:me.id,name:me.name,group:me.group});
+    me.votes=me.votes||{};me.votes[me.room+":"+state.phase]={c:choice,arg};saveMe();render()}
+  catch(e){$("send").disabled=false;err("sent",e.code==="closed"?"Голосование уже закрыто.":e.message);poll()}
+};
+if(me.room&&!params.get("r")||(params.get("r")&&params.get("r").toUpperCase()===me.room)) {if(me.room) enter()}
+}
+</script>
+</body>
+</html>
