@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Деловая игра «Ты — архитектор»</title>
+<meta name="claude:search" content="Интерактивная деловая игра для занятия по архитектуре ПО: интернет-магазин на монолите вырос, и группа выбирает между монолитом, модульным монолитом, микросервисами и гибридом. Ведущий проводит шесть этапов с таймером, голосованием, карточками обстоятельств и матрицей решений с весами. Синий интерфейс с карточками и диаграммами, есть режим преподавателя с ключом ответов.">
 <style>
 :root{
   --bg:#f4f6fa; --panel:#fff; --ink:#1b2333; --muted:#5d6a80; --line:#dde3ec;
@@ -431,6 +432,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sum=o=>OPTS.reduce((a,x)=>a+(+o[x.id]||0),0);
+function ask(btn,msg,fn){if(btn.dataset.arm){clearTimeout(btn._t);btn.textContent=btn.dataset.orig;delete btn.dataset.arm;fn();return}
+  btn.dataset.orig=btn.textContent;btn.dataset.arm=1;btn.textContent=msg;btn._t=setTimeout(()=>{btn.textContent=btn.dataset.orig;delete btn.dataset.arm},3000)}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)}
 
 /* ---------- navigation ---------- */
@@ -610,7 +613,7 @@ function renderTotals(){
   }
   $("verdict").innerHTML=html;
 }
-$("mxClear").onclick=()=>{if(!confirm("Очистить веса и оценки?"))return;const b=blank();S.w=b.w;S.s=b.s;save();renderMatrix()};
+$("mxClear").onclick=e=>ask(e.currentTarget,"Точно очистить? Нажмите ещё раз",()=>{const b=blank();S.w=b.w;S.s=b.s;save();renderMatrix()});
 $("mxSample").onclick=()=>{S.w=[...SAMPLE.w];S.s=JSON.parse(JSON.stringify(SAMPLE.s));save();renderMatrix();toast("Матрица заполнена примером")};
 
 /* ---------- stage 6 ---------- */
@@ -659,7 +662,7 @@ function renderReport(){
 $("exp").onclick=()=>{const b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});const a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=`architect-game-${(S.team||"group").replace(/[^\wа-яё-]+/gi,"_")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("imp").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(blank(),JSON.parse(r.result));save();init();go(7);toast("Данные загружены")}catch(err){toast("Ошибка чтения файла")}};r.readAsText(file);e.target.value=""};
-$("resetAll").onclick=()=>{if(!confirm("Удалить все данные текущей игры и начать заново?"))return;const t=S.tmode;S=blank();S.tmode=t;save();init();go(0)};
+$("resetAll").onclick=e=>ask(e.currentTarget,"Удалить все данные? Нажмите ещё раз",()=>{const t=S.tmode;S=blank();S.tmode=t;save();init();go(0)});
 
 /* ---------- key page ---------- */
 $("keyBody").innerHTML=CARDS.map((c,i)=>`<div class="panel"><h3>${c.ico} Карточка ${i+1}. ${c.role}</h3><p><b>${c.fact}</b> ${c.q}</p>${c.key}</div>`).join("")+
