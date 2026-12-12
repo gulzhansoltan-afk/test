@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Деловая игра «Ты — архитектор»</title>
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#fff; --ink:#1b2333; --muted:#5d6a80; --line:#dde3ec;
+  --brand:#2b4c9a; --brand2:#3d6ee0; --ok:#1f8a5b; --warn:#c77700; --bad:#c23b3b;
+  --A:#6b7a99; --B:#2f8f83; --C:#7a4fc4; --D:#d0782a;
+  --r:12px; --sh:0 2px 10px rgba(20,35,70,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+header{background:linear-gradient(120deg,#1d3270,#2b4c9a 60%,#3d6ee0);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1 small{display:block;font-size:12px;font-weight:400;opacity:.8}
+.timer{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);padding:6px 10px;border-radius:10px}
+.timer .t{font:600 22px/1 ui-monospace,Consolas,monospace;min-width:70px;text-align:center}
+.timer.over .t{color:#ffb4b4;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.tbtn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;padding:5px 10px}
+.tbtn:hover{background:rgba(255,255,255,.3)}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;user-select:none}
+.switch input{display:none}
+.switch span{width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.3);position:relative;transition:.2s}
+.switch span:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+span{background:#f5b301}
+.switch input:checked+span:after{left:19px}
+nav.steps{display:flex;gap:6px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:66px;z-index:15}
+nav.steps button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;white-space:nowrap;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:6px}
+nav.steps button .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;font-weight:700}
+nav.steps button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+nav.steps button.active .n{background:#fff;color:var(--brand)}
+nav.steps button.done .n{background:var(--ok);color:#fff}
+nav.steps button.key{border-style:dashed}
+main{max-width:1180px;margin:0 auto;padding:24px}
+section.stage{display:none;animation:fade .35s}
+section.stage.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-bottom:18px}
+.panel h3{margin:0 0 12px;font-size:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.grid2,.grid4{grid-template-columns:1fr}}
+.pager{display:flex;justify-content:space-between;margin-top:10px}
+.btn{border:0;border-radius:9px;padding:9px 18px;background:var(--brand);color:#fff;font-weight:600}
+.btn:hover{background:var(--brand2)}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.ghost:hover{background:#eef3ff}
+.btn.small{padding:5px 12px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.danger{background:var(--bad)}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:#fbfcfe}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--brand2);outline-offset:1px}
+.q{background:#eef3ff;border-left:4px solid var(--brand2);padding:10px 14px;border-radius:6px;margin:10px 0}
+.note{font-size:14px;color:var(--muted)}
+.teacher{display:none;background:#fff8e1;border:1px dashed #e0a800;border-radius:10px;padding:14px 16px;margin-top:12px}
+body.tmode .teacher{display:block}
+.teacher h4{margin:0 0 6px;color:#8a5a00}
+.teacher h4:before{content:"🔑 "}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:#f2f5fa;font-size:14px;color:var(--muted);font-weight:600}
+/* stage 1 diagram */
+.mono{border:3px solid var(--brand);border-radius:16px;padding:16px;background:#f5f8ff;position:relative}
+.mono .lbl{position:absolute;top:-13px;left:18px;background:var(--brand);color:#fff;font-size:13px;padding:2px 10px;border-radius:6px}
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.mod{background:#fff;border:1px solid #c9d5f2;border-radius:10px;padding:12px;text-align:center;font-weight:600;transition:.3s}
+.mod i{display:block;font-style:normal;font-size:24px}
+.db{margin:14px auto 0;width:180px;text-align:center;background:#e8edf7;border-radius:50%/18px;padding:16px 0 12px;border:1px solid #c9d5f2;font-weight:600}
+.mono.stress .mod{animation:shake .5s infinite;border-color:var(--bad);background:#fff0f0}
+@keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+/* stage 2 */
+.metric td.v{font-weight:700;transition:color .4s}
+.metric td.bad{color:var(--bad)}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#fde7e7;color:var(--bad);font-weight:600;margin-left:6px}
+.problems li{margin:6px 0}
+/* voting */
+.opt{border-radius:var(--r);background:#fff;box-shadow:var(--sh);padding:16px;border-top:6px solid var(--c);display:flex;flex-direction:column;gap:10px}
+.opt .let{font-size:30px;font-weight:800;color:var(--c);line-height:1}
+.opt .name{font-weight:600;min-height:48px}
+.counter{display:flex;align-items:center;justify-content:space-between;background:#f4f6fa;border-radius:10px;padding:6px}
+.counter button{width:38px;height:38px;border-radius:9px;border:0;background:#fff;font-size:20px;font-weight:700;color:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.counter button:disabled{opacity:.35}
+.counter .num{font-size:28px;font-weight:800}
+.opt textarea{min-height:60px;font-size:14px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 60px;align-items:center;gap:10px;font-size:14px}
+.bar .track{background:#eef1f6;border-radius:6px;height:22px;overflow:hidden;position:relative}
+.bar .fill{height:100%;border-radius:6px;transition:width .5s;background:var(--c)}
+.bar .fill.alt{opacity:.45}
+.locked{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600}
+/* cards */
+.deck{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:900px){.deck{grid-template-columns:repeat(2,1fr)}}
+.card{perspective:900px;height:150px;cursor:pointer}
+.card .in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.card.open .in{transform:rotateY(180deg)}
+.card .f,.card .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;box-shadow:var(--sh)}
+.card .f{background:repeating-linear-gradient(45deg,#2b4c9a,#2b4c9a 10px,#3358b0 10px,#3358b0 20px);color:#fff;font-weight:700}
+.card .f b{font-size:40px}
+.card .b{background:#fff;transform:rotateY(180deg);border:2px solid var(--brand2);font-size:14px}
+.card .b i{font-style:normal;font-size:30px}
+.card.disabled{cursor:not-allowed;opacity:.5}
+.card.current .b{border-color:#f5b301;box-shadow:0 0 0 3px #f5b30155}
+.bigcard{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:start}
+.bigcard .ico{font-size:72px;text-align:center;background:#eef3ff;border-radius:16px;padding:10px}
+.bigcard .role{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--brand2);font-weight:700}
+.bigcard .fact{font-size:22px;font-weight:650;margin:6px 0}
+.mini{display:flex;gap:8px;flex-wrap:wrap}
+.mini .counter{padding:4px 8px;gap:8px;border-top:4px solid var(--c);flex:1;min-width:140px}
+.mini .counter button{width:30px;height:30px;font-size:16px}
+.mini .counter .num{font-size:20px}
+.mini .counter .l{font-weight:800;color:var(--c)}
+.hist{display:flex;gap:4px;align-items:flex-end;height:150px;padding:10px 0;overflow-x:auto}
+.hist .col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;font-size:12px;color:var(--muted)}
+.hist .stack{width:40px;display:flex;flex-direction:column-reverse;height:110px;border-radius:6px;overflow:hidden;background:#eef1f6}
+.hist .stack div{transition:height .4s}
+/* matrix */
+.cons td,.cons th{text-align:center}
+.cons td:first-child,.cons th:first-child{text-align:left}
+.cons input{width:20px;height:20px;accent-color:var(--bad)}
+.mx th,.mx td{text-align:center}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.mx select{border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff;min-width:52px;text-align:center}
+.mx select.w{background:#eef3ff;font-weight:700}
+.mx td.excl,.mx th.excl{background:repeating-linear-gradient(45deg,#fff,#fff 6px,#fbeaea 6px,#fbeaea 12px);color:#b0b0b0}
+.mx td.excl select{opacity:.4}
+.mx tfoot td{font-weight:800;font-size:18px}
+.mx tfoot td.best{color:var(--ok)}
+.mx th .hl{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:4px}
+.verdict{padding:14px 16px;border-radius:10px;background:#e9f7f0;border:1px solid #b8e3cd;font-weight:600}
+.verdict.warn{background:#fff4e0;border-color:#f3d39a}
+.form td:first-child{width:32%;font-weight:600;vertical-align:top}
+.form textarea{min-height:52px}
+.form select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+.conclusion{font-size:18px;line-height:1.6;background:linear-gradient(135deg,#eef3ff,#f7f0ff);border-radius:var(--r);padding:22px;border:1px solid #d7e0f7}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--brand);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:#1b2333;color:#fff;padding:10px 18px;border-radius:10px;transition:.3s;z-index:50}
+.toast.show{transform:translateX(-50%)}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h2{font-size:36px;line-height:1.15}
+.plan li{margin:4px 0}
+.plan b{display:inline-block;min-width:60px;color:var(--brand)}
+.team{display:flex;gap:10px;align-items:center;margin-top:12px}
+.team input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media print{
+  header,nav.steps,.pager,.toolbar,.noprint{display:none!important}
+  section.stage{display:none!important}
+  section#s-report{display:block!important}
+  .panel{box-shadow:none;border:1px solid #ccc}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ты — архитектор<small>Деловая игра: архитектура программной системы</small></h1>
+  <div class="timer" id="timer" title="Таймер этапа">
+    <span>⏱</span><span class="t" id="tval">00:00</span>
+    <button class="tbtn" id="tstart">▶</button>
+    <button class="tbtn" id="treset" title="Сбросить">↺</button>
+  </div>
+  <label class="switch" title="Показывает ключ ответов и пример матрицы"><input type="checkbox" id="tmode"><span></span>Режим преподавателя</label>
+</header>
+<nav class="steps" id="steps"></nav>
+<main>
+
+<!-- 0. Старт -->
+<section class="stage" id="s-0" data-min="0">
+  <div class="panel hero">
+    <div>
+      <h2>Вы — архитектор программной системы</h2>
+      <p class="sub">Интернет-магазин вырос в 20 раз. Монолит не справляется. Какое архитектурное решение примет ваша команда — и сможете ли вы его обосновать?</p>
+      <div class="team"><input id="teamName" placeholder="Название группы / команды"><input id="teamSize" type="number" min="1" max="200" placeholder="Участников" style="flex:0 0 130px"></div>
+      <div class="toolbar"><button class="btn" onclick="go(1)">Начать игру →</button></div>
+    </div>
+    <div>
+      <h3>План игры (≈ 20 минут)</h3>
+      <ol class="plan">
+        <li><b>2 мин</b> Исходная ситуация</li>
+        <li><b>3 мин</b> Изменение ситуации</li>
+        <li><b>2 мин</b> Первоначальное голосование</li>
+        <li><b>5 мин</b> Карточки новых обстоятельств</li>
+        <li><b>5 мин</b> Матрица принятия решений</li>
+        <li><b>3 мин</b> Подведение итогов</li>
+      </ol>
+      <p class="note">Работает полностью без интернета. Все ответы сохраняются в браузере автоматически. Стрелки ← → на клавиатуре переключают этапы.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="stage" id="s-1" data-min="2">
+  <h2>Этап 1. Исходная ситуация</h2>
+  <p class="sub">2 минуты</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Интернет-магазин</h3>
+      <p>Интернет-магазин реализован в виде <b>монолитного приложения</b>: каталог, заказы, оплата, склад, уведомления и клиенты.</p>
+      <p>На начальном этапе это позволило <b>сократить сроки разработки и затраты</b>.</p>
+      <div class="q">Почему для стартапа монолит — частый и разумный выбор?</div>
+      <textarea data-k="s1note" placeholder="Заметки обсуждения…"></textarea>
+    </div>
+    <div class="panel">
+      <div class="mono" id="mono"><span class="lbl">Единое приложение · одно развёртывание</span>
+        <div class="mods">
+          <div class="mod"><i>📚</i>Каталог</div><div class="mod"><i>🧾</i>Заказы</div><div class="mod"><i>💳</i>Оплата</div>
+          <div class="mod"><i>📦</i>Склад</div><div class="mod"><i>🔔</i>Уведомления</div><div class="mod"><i>👤</i>Клиенты</div>
+        </div>
+        <div class="db">🗄 Общая база данных</div>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(0)">← Назад</button><button class="btn" onclick="go(2)">Далее: изменение ситуации →</button></div>
+</section>
+
+<!-- 2 -->
+<section class="stage" id="s-2" data-min="3">
+  <h2>Этап 2. Изменение ситуации</h2>
+  <p class="sub">3 минуты · прошло два года</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Показатели системы</h3>
+      <table class="metric">
+        <thead><tr><th>Показатель</th><th>На старте</th><th>Через два года</th></tr></thead>
+        <tbody id="metrics"></tbody>
+      </table>
+      <div class="toolbar"><button class="btn" id="timeJump">⏩ Прошло два года</button></div>
+    </div>
+    <div class="panel">
+      <h3>Симптомы</h3>
+      <ul class="problems">
+        <li>💥 Система испытывает <b>сбои при распродажах</b></li>
+        <li>🚚 Изменения отдельных модулей требуют <b>общего развёртывания</b></li>
+        <li>💸 <b>Растут затраты</b> на сопровождение</li>
+      </ul>
+      <div class="q">1. Была ли исходная архитектура обоснованной?</div>
+      <textarea data-k="s2q1" placeholder="Мнения аудитории…"></textarea>
+      <div class="q">2. Достаточно ли имеющихся данных для решения о её изменении?</div>
+      <textarea data-k="s2q2" placeholder="Каких данных не хватает?"></textarea>
+      <div class="teacher"><h4>Подсказка преподавателю</h4>Исходная архитектура была обоснована контекстом (малая нагрузка, маленькая команда, скорость выхода на рынок). Данных недостаточно: неизвестно, где узкое место, каков реальный профиль нагрузки, сколько стоит миграция. Пусть аудитория перечислит, что нужно измерить.</div>
+    </div>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(1)">← Назад</button><button class="btn" onclick="go(3)">Далее: голосование →</button></div>
+</section>
+
+<!-- 3 -->
+<section class="stage" id="s-3" data-min="2">
+  <h2>Этап 3. Первоначальное голосование</h2>
+  <p class="sub">2 минуты · каждый участник выбирает один вариант. «Правильный» ответ пока не объявляется.</p>
+  <div class="grid4" id="vote1"></div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Распределение голосов <span id="v1total" class="note"></span></h3>
+    <div class="bars" id="v1bars"></div>
+    <div class="toolbar"><button class="btn" id="lock1">🔒 Зафиксировать голосование</button><span id="lock1msg"></span></div>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(2)">← Назад</button><button class="btn" onclick="go(4)">Далее: карточки обстоятельств →</button></div>
+</section>
+
+<!-- 4 -->
+<section class="stage" id="s-4" data-min="5">
+  <h2>Этап 4. Карточки новых обстоятельств</h2>
+  <p class="sub">5 минут · раскрывайте карточки по одной. После каждой: «Кто готов пересмотреть своё решение и почему?»</p>
+  <div class="deck" id="deck"></div>
+  <div class="panel" id="cardView"></div>
+  <div class="panel">
+    <h3>Динамика мнений аудитории</h3>
+    <p class="note">После обсуждения карточки отметьте, сколько участников сейчас поддерживает каждый вариант. Значения сохраняются для текущей карточки.</p>
+    <div class="mini" id="shift"></div>
+    <div class="hist" id="hist"></div>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(3)">← Назад</button><button class="btn" onclick="go(5)">Далее: матрица решений →</button></div>
+</section>
+
+<!-- 5 -->
+<section class="stage" id="s-5" data-min="5">
+  <h2>Этап 5. Матрица принятия решений</h2>
+  <p class="sub">5 минут · сначала исключите недопустимые альтернативы, затем назначьте веса (1–5) и оценки (1–5).</p>
+  <div class="panel">
+    <h3>Шаг 1. Обязательные ограничения</h3>
+    <p class="note">Отметьте ✗, если альтернатива <b>не удовлетворяет</b> ограничению. Такая альтернатива исключается, каким бы высоким ни был её балл.</p>
+    <table class="cons" id="cons"></table>
+  </div>
+  <div class="panel">
+    <h3>Шаг 2. Взвешенная оценка</h3>
+    <p class="note">Итог = Σ (вес × оценка). Для стоимости высокая оценка означает <b>меньшие затраты</b>, для безопасности миграции — <b>меньший риск</b>.</p>
+    <div style="overflow-x:auto"><table class="mx" id="mx"></table></div>
+    <div class="toolbar">
+      <button class="btn ghost small" id="mxClear">Очистить матрицу</button>
+      <button class="btn ghost small teacherBtn" id="mxSample" style="display:none">🔑 Заполнить примером преподавателя</button>
+    </div>
+    <div class="bars" id="mxbars" style="margin-top:14px"></div>
+    <div id="verdict" style="margin-top:14px"></div>
+    <div class="teacher"><h4>Пример заполненной матрицы</h4>В примере: A — 109, B — 100, C — 56, D — 90 (максимум 130). Оптимизация монолита получает наибольший балл, но оценки экспертные и условные: они <b>не доказывают</b>, что монолит выдержит требуемую нагрузку. При изменении весов, оценок или ограничений итог может измениться.</div>
+  </div>
+  <div class="panel">
+    <h3>Шаг 3. Фиксация решения группы</h3>
+    <table class="form">
+      <tr><td>Первоначальное решение</td><td><span id="initDec" class="note">—</span></td></tr>
+      <tr><td>Обязательные ограничения</td><td><textarea data-k="f_cons" placeholder="Бюджет −30%, распродажа через 3 месяца, без остановки системы…"></textarea></td></tr>
+      <tr><td>Окончательное решение</td><td><select data-k="f_final"><option value="">— выберите —</option><option value="A">A — Сохранить и оптимизировать монолит</option><option value="B">B — Модульный монолит</option><option value="C">C — Микросервисы</option><option value="D">D — Гибридная архитектура</option></select></td></tr>
+      <tr><td>Два ключевых аргумента</td><td><textarea data-k="f_args" placeholder="1. …&#10;2. …"></textarea></td></tr>
+      <tr><td>Основной риск и способ его снижения</td><td><textarea data-k="f_risk"></textarea></td></tr>
+      <tr><td>Какими данными или испытаниями проверим решение?</td><td><textarea data-k="f_test" placeholder="Профилирование, нагрузочное тестирование, пилот…"></textarea></td></tr>
+    </table>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(4)">← Назад</button><button class="btn" onclick="go(6)">Далее: подведение итогов →</button></div>
+</section>
+
+<!-- 6 -->
+<section class="stage" id="s-6" data-min="3">
+  <h2>Этап 6. Подведение итогов</h2>
+  <p class="sub">3 минуты · повторное голосование и сравнение с первоначальным</p>
+  <div class="grid4" id="vote2"></div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Было → стало</h3>
+    <div class="bars" id="cmpbars"></div>
+    <p id="cmpText" class="note" style="margin-top:10px"></p>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Какое условие сильнее всего повлияло на выбор?</h3>
+      <select data-k="r_factor" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line)">
+        <option value="">— выберите —</option>
+      </select>
+      <textarea data-k="r_factor_why" placeholder="Почему?" style="margin-top:8px"></textarea>
+    </div>
+    <div class="panel">
+      <h3>Какие риски были недооценены?</h3>
+      <textarea data-k="r_risks" style="min-height:118px"></textarea>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Итоговый вывод</h3>
+    <button class="btn" id="showConcl">Показать вывод</button>
+    <div id="concl" style="display:none;margin-top:12px">
+      <div class="conclusion">Архитектурное проектирование — процесс <b>принятия обоснованных решений</b> с учётом требований, ограничений, рисков и компромиссов. <b>Нет универсально лучшей архитектуры</b>: решение должно соответствовать контексту системы и возможностям организации. Качество аргументации важнее совпадения с примером ответа.</div>
+      <p style="margin-top:14px"><b>Следующие понятия лекции:</b></p>
+      <div class="chips"><span class="chip">Архитектурные драйверы</span><span class="chip">Архитектурно значимые требования (ASR)</span><span class="chip">Ограничения</span><span class="chip">Компромиссы (Trade-offs)</span></div>
+    </div>
+  </div>
+  <div class="pager"><button class="btn ghost" onclick="go(5)">← Назад</button><button class="btn" onclick="go(7)">Отчёт группы →</button></div>
+</section>
+
+<!-- 7 report -->
+<section class="stage" id="s-report" data-min="0">
+  <h2>Отчёт группы</h2>
+  <p class="sub noprint">Сводка всех решений. Можно распечатать или сохранить в PDF, а также экспортировать/импортировать данные.</p>
+  <div class="toolbar noprint" style="margin-bottom:16px">
+    <button class="btn" onclick="window.print()">🖨 Печать / PDF</button>
+    <button class="btn ghost" id="exp">⬇ Экспорт JSON</button>
+    <label class="btn ghost" style="display:inline-block">⬆ Импорт JSON<input type="file" id="imp" accept=".json" hidden></label>
+    <button class="btn danger" id="resetAll">Начать новую игру</button>
+  </div>
+  <div id="report"></div>
+  <div class="pager"><button class="btn ghost" onclick="go(6)">← Назад</button><span></span></div>
+</section>
+
+<!-- 8 key -->
+<section class="stage" id="s-key" data-min="0">
+  <h2>🔑 Ключ преподавателя</h2>
+  <p class="sub">Ответы являются возможными аргументами, а не единственно верным решением.</p>
+  <div id="keyBody"></div>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const OPTS=[
+ {id:"A",name:"Сохранить и оптимизировать монолит",short:"Монолит",c:"var(--A)"},
+ {id:"B",name:"Перейти к модульному монолиту",short:"Модульный монолит",c:"var(--B)"},
+ {id:"C",name:"Перейти к микросервисной архитектуре",short:"Микросервисы",c:"var(--C)"},
+ {id:"D",name:"Гибридная архитектура (поэтапное выделение сервисов)",short:"Гибридная",c:"var(--D)"}
+];
+const METRICS=[
+ ["Пользователи в сутки","5 000","100 000","×20"],
+ ["Время ответа","200 мс","5 секунд","×25"],
+ ["Команда","5 человек","15 человек","×3"],
+ ["Частота релизов","2 раза в месяц","Ежедневно (требование)","×15"],
+ ["Бюджет","Ограниченный","Ограниченный",""]
+];
+const CARDS=[
+ {ico:"💰",role:"Финансовый директор (CFO)",fact:"Бюджет на модернизацию сокращён на 30%.",q:"Сохраните ли вы своё архитектурное решение?",
+  key:"<p>Возможные ответы: отказаться от полной миграции в текущем цикле; оптимизировать монолит; выделить только критичный сервис; оценить совокупную стоимость владения (TCO) и расходы на миграцию, обучение и сопровождение.</p>"},
+ {ico:"🛠",role:"Технический директор (CTO)",fact:"Команда не имеет опыта эксплуатации распределённых систем и Kubernetes.",q:"Какие дополнительные риски возникают?",
+  key:`<table><tr><th>Риск</th><th>Пояснение</th></tr>
+  <tr><td>Увеличение сроков</td><td>Понадобится время для освоения распределённых систем и новых инструментов.</td></tr>
+  <tr><td>Рост затрат</td><td>Расходы на обучение, привлечение DevOps-инженеров и инфраструктуру.</td></tr>
+  <tr><td>Снижение надёжности</td><td>Ошибки конфигурации, развёртывания и восстановления сервисов.</td></tr>
+  <tr><td>Сложность диагностики</td><td>Труднее локализовать причину сбоя в цепочке взаимодействий.</td></tr>
+  <tr><td>Согласованность данных</td><td>Сложности обеспечения целостности данных и распределённых бизнес-операций.</td></tr>
+  <tr><td>Риски безопасности</td><td>Ошибки управления доступом, сетевыми политиками и секретами.</td></tr>
+  <tr><td>Неэффективное использование ресурсов</td><td>Ошибки конфигурации могут увеличить инфраструктурные расходы.</td></tr>
+  <tr><td>Снижение продуктивности команды</td><td>Время уходит на эксплуатационные задачи вместо бизнес-функций.</td></tr>
+  <tr><td>Нарушение непрерывности работы</td><td>Ошибки миграции могут вызвать недоступность магазина.</td></tr>
+  <tr><td>Рост технического долга</td><td>Необоснованные решения усложняют последующие изменения.</td></tr></table>
+  <p><b>Как снизить риски?</b> Обучить команду, привлечь опытных специалистов, разработать пилотный прототип, проводить миграцию постепенно; рассмотреть модульный монолит, выделение наиболее нагруженного компонента или управляемую облачную платформу. При необходимости отложить внедрение Kubernetes.</p>
+  <p class="note">Kubernetes (K8s) — платформа оркестрации контейнеров. Она не обязательна для микросервисов. Недостаток компетенций команды — организационное архитектурное ограничение.</p>`},
+ {ico:"📈",role:"Руководитель бизнеса",fact:"Через три месяца — крупная распродажа. Нужно подготовиться к десятикратному росту пиковой нагрузки.",q:"Успеете ли вы реализовать предложенное решение?",
+  key:"<p>Возможные ответы: приоритизировать быстрые изменения, провести профилирование и нагрузочное тестирование, рассмотреть кэширование и масштабирование существующего приложения. Полная миграция может не уложиться в срок; это нужно проверить оценкой трудоёмкости.</p>"},
+ {ico:"🖥",role:"Руководитель службы эксплуатации",fact:"Полная остановка системы при модернизации недопустима.",q:"Как организовать переход к новой архитектуре?",
+  key:"<p>Возможные ответы: поэтапная миграция, параллельная работа старых и новых компонентов, постепенное переключение трафика, контроль согласованности данных, мониторинг и план отката. Проверить сценарий перехода заранее.</p>"},
+ {ico:"🔍",role:"Инженер по производительности",fact:"80% запросов приходится на каталог товаров и поиск.",q:"Нужно ли перестраивать всю систему?",
+  key:"<p>Возможные ответы: определить реальное узкое место, оптимизировать запросы и индексы, использовать кэширование или независимое масштабирование каталога и поиска. Выделение отдельного сервиса оправдано только после проверки альтернатив.</p>"}
+];
+const CONS=["Укладывается в бюджет (−30%)","Реализуема до распродажи (3 месяца)","Переход без полной остановки системы"];
+const CRIT=["Стоимость модернизации","Скорость реализации","Масштабируемость","Сопровождаемость","Простота эксплуатации","Безопасность миграции"];
+const SAMPLE={w:[5,5,4,3,4,5],s:{A:[5,5,2,2,5,5],B:[4,4,3,4,4,4],C:[1,1,5,4,1,2],D:[3,3,4,4,3,4]}};
+const STAGES=[["Старт",0],["Ситуация",1],["Изменения",2],["Голосование",3],["Карточки",4],["Матрица",5],["Итоги",6],["Отчёт",7],["Ключ",8]];
+const SEC=["s-0","s-1","s-2","s-3","s-4","s-5","s-6","s-report","s-key"];
+const KEY="architect-game-v1";
+
+const blank=()=>({stage:0,visited:[0],team:"",size:"",v1:{A:0,B:0,C:0,D:0},v1locked:false,v2:{A:0,B:0,C:0,D:0},
+  cardsOpen:0,cur:-1,shifts:{},cons:{},w:[0,0,0,0,0,0],s:{A:[0,0,0,0,0,0],B:[0,0,0,0,0,0],C:[0,0,0,0,0,0],D:[0,0,0,0,0,0]},
+  f:{},jumped:false,tmode:false,concl:false});
+let S;
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=o=>OPTS.reduce((a,x)=>a+(+o[x.id]||0),0);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)}
+
+/* ---------- navigation ---------- */
+function renderSteps(){
+  $("steps").innerHTML=STAGES.map(([n,i])=>{
+    const lab=i>=1&&i<=6?`<span class="n">${i}</span>`:`<span class="n">${i===0?"▶":i===7?"≡":"🔑"}</span>`;
+    const cls=[i===S.stage?"active":"",S.visited.includes(i)&&i!==S.stage&&i>=1&&i<=6?"done":"",i===8?"key":""].join(" ");
+    if(i===8&&!S.tmode) return "";
+    return `<button class="${cls}" onclick="go(${i})">${lab}${n}</button>`}).join("");
+}
+function go(i){
+  S.stage=i; if(!S.visited.includes(i)) S.visited.push(i);
+  SEC.forEach((id,k)=>$(id).classList.toggle("active",k===i));
+  renderSteps(); setTimer(); save(); window.scrollTo({top:0,behavior:"smooth"});
+  if(i===4) renderCards(); if(i===5) renderMatrix(); if(i===6) renderVote2(); if(i===7) renderReport();
+}
+window.go=go;
+document.addEventListener("keydown",e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if(e.key==="ArrowRight"&&S.stage<7) go(S.stage+1);
+  if(e.key==="ArrowLeft"&&S.stage>0) go(Math.min(S.stage-1,7));
+});
+
+/* ---------- timer ---------- */
+let tLeft=0,tRun=false,tH=null,tStageFor=-1;
+function fmt(s){const n=Math.abs(s);return (s<0?"−":"")+String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function setTimer(){
+  const min=+$(SEC[S.stage]).dataset.min;
+  $("timer").style.visibility=min?"visible":"hidden";
+  if(tStageFor!==S.stage){stopT();tLeft=min*60;tStageFor=S.stage;drawT()}
+}
+function drawT(){$("tval").textContent=fmt(tLeft);$("timer").classList.toggle("over",tLeft<=0&&tStageFor>0&&tRun);$("tstart").textContent=tRun?"⏸":"▶"}
+function stopT(){tRun=false;clearInterval(tH);drawT()}
+$("tstart").onclick=()=>{if(tRun){stopT();return}tRun=true;tH=setInterval(()=>{tLeft--;if(tLeft===0){beep();toast("⏰ Время этапа истекло")}drawT()},1000);drawT()};
+$("treset").onclick=()=>{stopT();tLeft=+$(SEC[S.stage]).dataset.min*60;drawT()};
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();a.close()},500)}catch(e){}}
+
+/* ---------- teacher mode ---------- */
+function applyTmode(){
+  document.body.classList.toggle("tmode",S.tmode);$("tmode").checked=S.tmode;
+  $("mxSample").style.display=S.tmode?"inline-block":"none";
+  if(!S.tmode&&S.stage===8) go(0); else renderSteps();
+  if(S.stage===4) renderCards();
+}
+$("tmode").onchange=e=>{S.tmode=e.target.checked;save();applyTmode()};
+
+/* ---------- free text bindings ---------- */
+function bindFields(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    el.value=S.f[el.dataset.k]||"";
+    el.oninput=()=>{S.f[el.dataset.k]=el.value;save()};
+  });
+  $("teamName").value=S.team;$("teamSize").value=S.size;
+  $("teamName").oninput=e=>{S.team=e.target.value;save()};
+  $("teamSize").oninput=e=>{S.size=e.target.value;save()};
+}
+
+/* ---------- stage 2 ---------- */
+function renderMetrics(){
+  $("metrics").innerHTML=METRICS.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td class="v ${S.jumped&&m[3]?"bad":""}">${S.jumped?m[2]+(m[3]?`<span class="badge">${m[3]}</span>`:""):"?"}</td></tr>`).join("");
+  $("timeJump").textContent=S.jumped?"↺ Вернуться к старту":"⏩ Прошло два года";
+  $("mono").classList.toggle("stress",S.jumped);
+}
+$("timeJump").onclick=()=>{S.jumped=!S.jumped;save();renderMetrics()};
+
+/* ---------- voting ---------- */
+function voteCards(target,key,locked){
+  $(target).innerHTML=OPTS.map(o=>`<div class="opt" style="--c:${o.c}">
+    <div class="let">${o.id}</div><div class="name">${o.name}</div>
+    <div class="counter"><button data-o="${o.id}" data-d="-1" ${locked?"disabled":""}>−</button><span class="num">${S[key][o.id]}</span><button data-o="${o.id}" data-d="1" ${locked?"disabled":""}>+</button></div>
+    <textarea data-k="${key}arg${o.id}" placeholder="Аргументы сторонников ${o.id}…"></textarea></div>`).join("");
+  $(target).querySelectorAll(".counter button").forEach(b=>b.onclick=()=>{
+    const o=b.dataset.o;S[key][o]=Math.max(0,S[key][o]+ +b.dataset.d);save();
+    b.parentNode.querySelector(".num").textContent=S[key][o];
+    key==="v1"?renderV1():renderCmp();
+  });
+  bindFields();
+}
+function bars(el,data,alt){
+  const tot=sum(data)||1,totA=alt?sum(alt)||1:1;
+  $(el).innerHTML=OPTS.map(o=>{
+    const p=Math.round(data[o.id]/tot*100);
+    let h=`<div class="bar" style="--c:${o.c}"><span><b>${o.id}</b> ${o.short}</span><div class="track">`;
+    if(alt){const pa=Math.round(alt[o.id]/totA*100);h+=`<div class="fill alt" style="width:${pa}%;height:50%"></div><div class="fill" style="width:${p}%;height:50%"></div>`}
+    else h+=`<div class="fill" style="width:${p}%"></div>`;
+    return h+`</div><span>${alt?`${alt[o.id]} → <b>${data[o.id]}</b>`:`<b>${data[o.id]}</b> · ${p}%`}</span></div>`}).join("");
+}
+function renderV1(){
+  bars("v1bars",S.v1);
+  const t=sum(S.v1);$("v1total").textContent=`(всего: ${t}${S.size?` из ${S.size}`:""})`;
+  $("lock1").textContent=S.v1locked?"🔓 Разблокировать":"🔒 Зафиксировать голосование";
+  $("lock1msg").innerHTML=S.v1locked?'<span class="locked">✔ Результат зафиксирован</span>':"";
+  $("initDec").textContent=leader(S.v1);
+}
+function leader(v){const t=sum(v);if(!t)return"—";const m=Math.max(...OPTS.map(o=>v[o.id]));
+  return OPTS.filter(o=>v[o.id]===m).map(o=>`${o.id} — ${o.short}`).join(", ")+` (${m} из ${t} голосов)`}
+$("lock1").onclick=()=>{
+  if(!S.v1locked&&!sum(S.v1)){toast("Сначала внесите голоса");return}
+  S.v1locked=!S.v1locked;
+  if(S.v1locked&&!sum(S.v2)) S.v2={...S.v1};
+  save();voteCards("vote1","v1",S.v1locked);renderV1();
+};
+
+/* ---------- cards ---------- */
+function curDist(i){for(let k=i;k>=0;k--) if(S.shifts[k]) return S.shifts[k]; return S.v1}
+function renderCards(){
+  $("deck").innerHTML=CARDS.map((c,i)=>{
+    const open=i<S.cardsOpen,can=i===S.cardsOpen;
+    return `<div class="card ${open?"open":""} ${!open&&!can?"disabled":""} ${i===S.cur?"current":""}" data-i="${i}"><div class="in">
+      <div class="f"><b>${i+1}</b>Карточка${can?"<br><small>нажмите, чтобы открыть</small>":""}</div>
+      <div class="b"><i>${c.ico}</i><b>${c.role}</b></div></div></div>`}).join("");
+  $("deck").querySelectorAll(".card").forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.i;
+    if(i===S.cardsOpen){S.cardsOpen++;S.cur=i;if(!S.shifts[i])S.shifts[i]={...curDist(i-1)}}
+    else if(i<S.cardsOpen) S.cur=i; else {toast("Раскрывайте карточки по порядку");return}
+    save();renderCards();
+  });
+  const c=CARDS[S.cur];
+  if(!c){$("cardView").innerHTML='<p class="note" style="text-align:center;margin:30px 0">Откройте первую карточку, чтобы ввести новое обстоятельство.</p>';$("shift").innerHTML="";renderHist();return}
+  $("cardView").innerHTML=`<div class="bigcard"><div class="ico">${c.ico}</div><div>
+    <div class="role">Карточка ${S.cur+1} · ${c.role}</div><div class="fact">${c.fact}</div>
+    <div class="q">${c.q}</div><div class="q" style="border-color:#f5b301;background:#fff8e1">Кто готов пересмотреть своё решение и почему?</div>
+    <textarea data-k="card${S.cur}" placeholder="Ответы и аргументы участников…"></textarea>
+    <div class="teacher"><h4>Ключ: карточка ${S.cur+1}</h4>${c.key}</div></div></div>`;
+  bindFields();
+  const d=S.shifts[S.cur];
+  $("shift").innerHTML=`<div style="width:100%;font-weight:600">После карточки ${S.cur+1}:</div>`+OPTS.map(o=>`<div class="counter" style="--c:${o.c}"><span class="l">${o.id}</span><button data-o="${o.id}" data-d="-1">−</button><span class="num">${d[o.id]}</span><button data-o="${o.id}" data-d="1">+</button></div>`).join("");
+  $("shift").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    d[b.dataset.o]=Math.max(0,d[b.dataset.o]+ +b.dataset.d);
+    b.parentNode.querySelector(".num").textContent=d[b.dataset.o];save();renderHist();
+  });
+  renderHist();
+}
+function renderHist(){
+  const cols=[["Старт",S.v1]];for(let i=0;i<S.cardsOpen;i++) cols.push([`Карт. ${i+1}`,S.shifts[i]||curDist(i)]);
+  if(sum(S.v2)&&S.visited.includes(6)) cols.push(["Итог",S.v2]);
+  $("hist").innerHTML=cols.map(([n,v])=>{const t=sum(v)||1;
+    return `<div class="col"><div class="stack">${OPTS.map(o=>`<div style="height:${v[o.id]/t*100}%;background:${o.c}" title="${o.id}: ${v[o.id]}"></div>`).join("")}</div>${n}</div>`}).join("")+
+    `<div class="col" style="justify-content:center;align-items:flex-start;min-width:140px">${OPTS.map(o=>`<span><span style="display:inline-block;width:10px;height:10px;background:${o.c};border-radius:2px"></span> ${o.id} ${o.short}</span>`).join("")}</div>`;
+}
+
+/* ---------- matrix ---------- */
+const excluded=id=>CONS.some((_,k)=>S.cons[id+k]);
+function scoreOf(id){return S.w.reduce((a,w,k)=>a+w*(S.s[id][k]||0),0)}
+const sel=(v,cls,attrs)=>`<select class="${cls}" ${attrs}><option value="0">–</option>${[1,2,3,4,5].map(n=>`<option ${v===n?"selected":""}>${n}</option>`).join("")}</select>`;
+function renderMatrix(){
+  $("cons").innerHTML=`<tr><th>Ограничение</th>${OPTS.map(o=>`<th>${o.id}</th>`).join("")}</tr>`+
+   CONS.map((c,k)=>`<tr><td>${c}</td>${OPTS.map(o=>`<td><label title="Не удовлетворяет"><input type="checkbox" data-c="${o.id+k}" ${S.cons[o.id+k]?"checked":""}> ✗</label></td>`).join("")}</tr>`).join("")+
+   `<tr><td><b>Статус</b></td>${OPTS.map(o=>`<td>${excluded(o.id)?'<b style="color:var(--bad)">Исключена</b>':'<b style="color:var(--ok)">Допустима</b>'}</td>`).join("")}</tr>`;
+  $("cons").querySelectorAll("input").forEach(i=>i.onchange=()=>{S.cons[i.dataset.c]=i.checked;save();renderMatrix()});
+  $("mx").innerHTML=`<thead><tr><th>Критерий</th><th>Вес</th>${OPTS.map(o=>`<th class="${excluded(o.id)?"excl":""}" style="--c:${o.c}"><span class="hl"></span>${o.id}<br><small>${o.short}</small></th>`).join("")}</tr></thead><tbody>`+
+   CRIT.map((c,k)=>`<tr><td>${c}</td><td>${sel(S.w[k],"w",`data-w="${k}"`)}</td>${OPTS.map(o=>`<td class="${excluded(o.id)?"excl":""}">${sel(S.s[o.id][k],"",`data-o="${o.id}" data-k="${k}"`)}</td>`).join("")}</tr>`).join("")+
+   `</tbody><tfoot><tr><td>Взвешенная сумма</td><td>—</td>${OPTS.map(o=>`<td id="tot${o.id}" class="${excluded(o.id)?"excl":""}"></td>`).join("")}</tr></tfoot>`;
+  $("mx").querySelectorAll("select").forEach(s=>s.onchange=()=>{
+    const v=+s.value; if(s.dataset.w!==undefined) S.w[+s.dataset.w]=v; else S.s[s.dataset.o][+s.dataset.k]=v;
+    save();renderTotals();
+  });
+  renderTotals();
+}
+function renderTotals(){
+  const max=S.w.reduce((a,b)=>a+b,0)*5;
+  const adm=OPTS.filter(o=>!excluded(o.id));
+  const best=adm.length?Math.max(...adm.map(o=>scoreOf(o.id))):0;
+  OPTS.forEach(o=>{const t=$("tot"+o.id);t.textContent=scoreOf(o.id);t.classList.toggle("best",!excluded(o.id)&&best>0&&scoreOf(o.id)===best)});
+  $("mxbars").innerHTML=OPTS.map(o=>{const v=scoreOf(o.id),p=max?v/max*100:0;
+    return `<div class="bar" style="--c:${o.c}"><span><b>${o.id}</b> ${o.short}</span><div class="track"><div class="fill" style="width:${p}%;${excluded(o.id)?"opacity:.25":""}"></div></div><span><b>${v}</b>/${max}</span></div>`}).join("");
+  const filled=S.w.every(x=>x)&&OPTS.every(o=>S.s[o.id].every(x=>x));
+  const allBest=OPTS.map(o=>scoreOf(o.id)), topAll=Math.max(...allBest);
+  let html;
+  if(!filled) html=`<div class="verdict warn">Заполните все веса и оценки, чтобы получить итог. Максимум при текущих весах — ${max} баллов.</div>`;
+  else if(!adm.length) html=`<div class="verdict warn">Все альтернативы исключены ограничениями. Пересмотрите ограничения или сформулируйте новую альтернативу.</div>`;
+  else{
+    const win=adm.filter(o=>scoreOf(o.id)===best);
+    html=`<div class="verdict">Лучшая допустимая альтернатива: ${win.map(o=>`<b>${o.id} — ${o.name}</b>`).join(", ")} (${best} из ${max}).</div>`;
+    const exTop=OPTS.filter(o=>excluded(o.id)&&scoreOf(o.id)>best);
+    if(exTop.length) html+=`<div class="verdict warn" style="margin-top:8px">⚠ ${exTop.map(o=>o.id).join(", ")} набрала больше баллов, но исключена обязательными ограничениями: высокий балл не делает её допустимой.</div>`;
+  }
+  $("verdict").innerHTML=html;
+}
+$("mxClear").onclick=()=>{if(!confirm("Очистить веса и оценки?"))return;const b=blank();S.w=b.w;S.s=b.s;save();renderMatrix()};
+$("mxSample").onclick=()=>{S.w=[...SAMPLE.w];S.s=JSON.parse(JSON.stringify(SAMPLE.s));save();renderMatrix();toast("Матрица заполнена примером")};
+
+/* ---------- stage 6 ---------- */
+function renderVote2(){
+  voteCards("vote2","v2",false);renderCmp();
+  const sel=document.querySelector('[data-k="r_factor"]');
+  sel.innerHTML='<option value="">— выберите —</option>'+CARDS.map((c,i)=>`<option value="${i}">Карточка ${i+1}: ${c.fact}</option>`).join("")+'<option value="other">Другое условие</option>';
+  sel.value=S.f.r_factor||"";
+  $("concl").style.display=S.concl?"block":"none";
+}
+function renderCmp(){
+  bars("cmpbars",S.v2,S.v1);
+  const ch=OPTS.map(o=>[o,S.v2[o.id]-S.v1[o.id]]).filter(x=>x[1]);
+  $("cmpText").innerHTML=!sum(S.v2)?"Внесите результаты повторного голосования.":
+    `Первоначально лидировал: <b>${leader(S.v1)}</b>. Сейчас: <b>${leader(S.v2)}</b>.`+(ch.length?" Изменения: "+ch.map(([o,d])=>`${o.id} ${d>0?"+":""}${d}`).join(", ")+".":" Распределение не изменилось.");
+}
+$("showConcl").onclick=()=>{S.concl=!S.concl;save();$("concl").style.display=S.concl?"block":"none"};
+
+/* ---------- report ---------- */
+function renderReport(){
+  const f=k=>esc(S.f[k]||"—").replace(/\n/g,"<br>");
+  const vt=v=>`<table><tr>${OPTS.map(o=>`<th>${o.id} ${o.short}</th>`).join("")}<th>Всего</th></tr><tr>${OPTS.map(o=>`<td>${v[o.id]}</td>`).join("")}<td>${sum(v)}</td></tr></table>`;
+  const fin=OPTS.find(o=>o.id===S.f.f_final);
+  const fac=S.f.r_factor===""||S.f.r_factor==null?"—":S.f.r_factor==="other"?"Другое":`Карточка ${+S.f.r_factor+1}: ${CARDS[+S.f.r_factor].fact}`;
+  const max=S.w.reduce((a,b)=>a+b,0)*5;
+  $("report").innerHTML=`
+  <div class="panel"><h3>${esc(S.team)||"Группа"} ${S.size?`· ${esc(S.size)} участников`:""}</h3><p class="note">Дата: ${new Date().toLocaleString("ru-RU")}</p></div>
+  <div class="panel"><h3>Первоначальное голосование</h3>${vt(S.v1)}<p>Лидер: <b>${leader(S.v1)}</b></p></div>
+  <div class="panel"><h3>Карточки обстоятельств</h3><table><tr><th>#</th><th>Обстоятельство</th><th>Ответы группы</th><th>Голоса A/B/C/D</th></tr>
+   ${CARDS.map((c,i)=>`<tr><td>${i+1}</td><td>${c.fact}</td><td>${i<S.cardsOpen?f("card"+i):"<i>не раскрыта</i>"}</td><td>${S.shifts[i]?OPTS.map(o=>S.shifts[i][o.id]).join(" / "):"—"}</td></tr>`).join("")}</table></div>
+  <div class="panel"><h3>Матрица решений</h3><table><tr><th>Критерий</th><th>Вес</th>${OPTS.map(o=>`<th>${o.id}${excluded(o.id)?" ✗":""}</th>`).join("")}</tr>
+   ${CRIT.map((c,k)=>`<tr><td>${c}</td><td>${S.w[k]||"–"}</td>${OPTS.map(o=>`<td>${S.s[o.id][k]||"–"}</td>`).join("")}</tr>`).join("")}
+   <tr><th>Итого (макс. ${max})</th><th>—</th>${OPTS.map(o=>`<th>${scoreOf(o.id)}</th>`).join("")}</tr></table>
+   <p class="note">✗ — альтернатива исключена обязательными ограничениями.</p></div>
+  <div class="panel"><h3>Решение группы</h3><table class="form">
+   <tr><td>Первоначальное решение</td><td>${leader(S.v1)}</td></tr>
+   <tr><td>Обязательные ограничения</td><td>${f("f_cons")}</td></tr>
+   <tr><td>Окончательное решение</td><td><b>${fin?fin.id+" — "+fin.name:"—"}</b></td></tr>
+   <tr><td>Два ключевых аргумента</td><td>${f("f_args")}</td></tr>
+   <tr><td>Основной риск и способ снижения</td><td>${f("f_risk")}</td></tr>
+   <tr><td>Проверка решения</td><td>${f("f_test")}</td></tr></table></div>
+  <div class="panel"><h3>Итоги</h3>${vt(S.v2)}<table class="form" style="margin-top:10px">
+   <tr><td>Наиболее повлиявшее условие</td><td>${esc(fac)}<br>${f("r_factor_why")}</td></tr>
+   <tr><td>Недооценённые риски</td><td>${f("r_risks")}</td></tr></table></div>`;
+}
+$("exp").onclick=()=>{const b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=`architect-game-${(S.team||"group").replace(/[^\wа-яё-]+/gi,"_")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("imp").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(blank(),JSON.parse(r.result));save();init();go(7);toast("Данные загружены")}catch(err){toast("Ошибка чтения файла")}};r.readAsText(file);e.target.value=""};
+$("resetAll").onclick=()=>{if(!confirm("Удалить все данные текущей игры и начать заново?"))return;const t=S.tmode;S=blank();S.tmode=t;save();init();go(0)};
+
+/* ---------- key page ---------- */
+$("keyBody").innerHTML=CARDS.map((c,i)=>`<div class="panel"><h3>${c.ico} Карточка ${i+1}. ${c.role}</h3><p><b>${c.fact}</b> ${c.q}</p>${c.key}</div>`).join("")+
+ `<div class="panel"><h3>Пример заполненной матрицы</h3><table class="mx"><tr><th>Критерий</th><th>Вес</th>${OPTS.map(o=>`<th>${o.id}</th>`).join("")}</tr>
+ ${CRIT.map((c,k)=>`<tr><td>${c}</td><td>${SAMPLE.w[k]}</td>${OPTS.map(o=>`<td>${SAMPLE.s[o.id][k]}</td>`).join("")}</tr>`).join("")}
+ <tr><th>Итого</th><th>—</th>${OPTS.map(o=>`<th>${SAMPLE.w.reduce((a,w,k)=>a+w*SAMPLE.s[o.id][k],0)}</th>`).join("")}</tr></table>
+ <p>Максимум — 130 баллов. В данном примере оптимизация монолита получает наибольший балл. Оценки экспертные и условные: они не доказывают, что монолит выдержит требуемую нагрузку. При изменении весов, оценок или обязательных ограничений итог может измениться.</p></div>
+ <div class="panel"><h3>Итоговый вывод</h3><p>Архитектурное проектирование — процесс принятия обоснованных решений с учётом требований, ограничений, рисков и компромиссов. Нет универсально лучшей архитектуры: решение должно соответствовать контексту системы и возможностям организации. Качество аргументации важнее совпадения с примером ответа.</p></div>`;
+
+/* ---------- init ---------- */
+function init(){
+  bindFields();renderMetrics();voteCards("vote1","v1",S.v1locked);renderV1();applyTmode();
+  tStageFor=-1;go(S.stage===8&&!S.tmode?0:S.stage);
+}
+init();
+</script>
+</body>
+</html>
